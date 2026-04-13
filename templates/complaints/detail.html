@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% block title %}Complaint #{{ complaint.pk }} — DigiExample{% endblock %}
+{% block page_title %}Complaint #{{ complaint.pk }}{% endblock %}
+{% block content %}
+
+<div class="mb-3">
+  <a href="{% url 'complaint_list' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to List
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Left column: detail + notes -->
+  <div class="col-lg-8">
+
+    <!-- Main info card -->
+    <div class="card mb-4">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Complaint Details</span>
+        <span class="status-pill badge-{{ complaint.status }} fs-6">
+          <i class="bi bi-circle-fill" style="font-size:.5rem;"></i>
+          {{ complaint.get_status_display }}
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <div class="text-muted small">Customer</div>
+            <div class="fw-medium">{{ complaint.customer.get_full_name }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Account Ref</div>
+            <div class="fw-medium">{{ complaint.account_reference|default:"—" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Category</div>
+            <div><span class="badge bg-light text-dark border">{{ complaint.get_category_display }}</span></div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Submitted</div>
+            <div class="fw-medium">{{ complaint.created_at|date:"d M Y H:i" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Assigned Agent</div>
+            <div class="fw-medium">{{ complaint.assigned_agent.get_full_name|default:"Unassigned" }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Last Updated</div>
+            <div class="fw-medium">{{ complaint.updated_at|date:"d M Y H:i" }}</div>
+          </div>
+        </div>
+        <div class="mb-0">
+          <div class="text-muted small mb-1">Description</div>
+          <div class="p-3 bg-light rounded">{{ complaint.description }}</div>
+        </div>
+        {% if complaint.escalation_reason %}
+        <div class="mt-3">
+          <div class="text-muted small mb-1">Escalation Reason</div>
+          <div class="p-3 bg-warning bg-opacity-10 border border-warning rounded text-warning-emphasis">
+            <i class="bi bi-exclamation-triangle me-1"></i>{{ complaint.escalation_reason }}
+          </div>
+        </div>
+        {% endif %}
+        {% if not user.is_customer and complaint.resolution_notes %}
+        <div class="mt-3">
+          <div class="text-muted small mb-1">Resolution Notes</div>
+          <div class="p-3 bg-success bg-opacity-10 border border-success rounded text-success-emphasis">
+            {{ complaint.resolution_notes }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Internal Notes -->
+    {% if not user.is_customer %}
+    <div class="card mb-4">
+      <div class="card-header py-3">
+        <i class="bi bi-journal-text me-2"></i>Internal Notes
+        <span class="badge bg-secondary ms-1">{{ notes|length }}</span>
+      </div>
+      <div class="card-body">
+        {% if notes %}
+        <div class="notes-feed mb-3">
+          {% for note in notes %}
+          <div class="d-flex gap-3 mb-3">
+            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:36px;height:36px;font-size:.9rem;">
+              {{ note.author.first_name|first }}{{ note.author.last_name|first }}
+            </div>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong class="small">{{ note.author.get_full_name }}</strong>
+                <span class="text-muted" style="font-size:.75rem;">{{ note.created_at|date:"d M Y H:i" }}</span>
+              </div>
+              <div class="p-2 bg-light rounded small">{{ note.content }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small mb-3">No notes yet.</p>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_note">
+          <div class="mb-2">
+            <textarea name="content" class="form-control" rows="3" placeholder="Add an internal note..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary">
+            <i class="bi bi-send me-1"></i>Add Note
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right column: actions -->
+  <div class="col-lg-4">
+
+    <!-- Status workflow -->
+    <div class="card mb-4">
+      <div class="card-header py-3">Complaint Status</div>
+      <div class="card-body">
+        <!-- Status timeline -->
+        <div class="status-timeline mb-3">
+          {% for s in status_order %}
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0
+              {% if complaint.status == s %}bg-primary text-white{% else %}bg-light text-muted{% endif %}"
+              style="width:28px;height:28px;font-size:.7rem;border:2px solid {% if complaint.status == s %}#0052cc{% else %}#e2e8f0{% endif %};">
+              {% if complaint.status == s %}<i class="bi bi-check"></i>{% else %}{{ forloop.counter }}{% endif %}
+            </div>
+            <span class="small {% if complaint.status == s %}fw-semibold text-primary{% else %}text-muted{% endif %}">
+              {% if s == 'open' %}Open
+              {% elif s == 'in_progress' %}In Progress
+              {% elif s == 'escalated' %}Escalated
+              {% elif s == 'resolved' %}Resolved
+              {% elif s == 'closed' %}Closed
+              {% else %}{{ s }}{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if not user.is_customer %}
+        <form method="post" id="statusForm">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_status">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Update Status</label>
+            <select name="status" class="form-select form-select-sm" id="statusSelect">
+              {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if complaint.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="escalateField" class="mb-2" style="display:none;">
+            <label class="form-label small fw-semibold">Escalation Reason</label>
+            <textarea name="escalation_reason" class="form-control form-control-sm" rows="2"
+              placeholder="Why is this being escalated?">{{ complaint.escalation_reason }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary w-100">
+            <i class="bi bi-arrow-right-circle me-1"></i>Update Status
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Assign agent (admin only) -->
+    {% if user.is_admin %}
+    <div class="card mb-4">
+      <div class="card-header py-3">Assign Agent</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="assign_agent">
+          <div class="mb-2">
+            <select name="agent_id" class="form-select form-select-sm">
+              <option value="">— Select Agent —</option>
+              {% for agent in agents %}
+              <option value="{{ agent.pk }}" {% if complaint.assigned_agent == agent %}selected{% endif %}>
+                {{ agent.get_full_name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+            <i class="bi bi-person-check me-1"></i>Assign
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Resolution notes (admin/agent) -->
+    <div class="card mb-4">
+      <div class="card-header py-3">Resolution Notes</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="resolution_notes">
+          <textarea name="resolution_notes" class="form-control form-control-sm mb-2" rows="3"
+            placeholder="Enter resolution notes...">{{ complaint.resolution_notes }}</textarea>
+          <button type="submit" class="btn btn-sm btn-outline-success w-100">
+            <i class="bi bi-save me-1"></i>Save Notes
+          </button>
+        </form>
+      </div>
+    </div>
+    {% elif user.is_agent %}
+    <div class="card mb-4">
+      <div class="card-header py-3">Resolution Notes</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="resolution_notes">
+          <textarea name="resolution_notes" class="form-control form-control-sm mb-2" rows="3"
+            placeholder="Enter resolution notes...">{{ complaint.resolution_notes }}</textarea>
+          <button type="submit" class="btn btn-sm btn-outline-success w-100">
+            <i class="bi bi-save me-1"></i>Save Notes
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+  const sel = document.getElementById('statusSelect');
+  const ef  = document.getElementById('escalateField');
+  if (sel) {
+    sel.addEventListener('change', () => {
+      ef.style.display = sel.value === 'escalated' ? 'block' : 'none';
+    });
+    // Show on load if already escalated
+    if (sel.value === 'escalated') ef.style.display = 'block';
+  }
+</script>
+{% endblock %}

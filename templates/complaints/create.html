@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}New Complaint — DigiExample{% endblock %}
+{% block page_title %}Submit a Complaint{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card">
+      <div class="card-header py-3">
+        <i class="bi bi-chat-left-text me-2"></i>New Complaint
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-4">
+          Please describe your issue in as much detail as possible. Our team will review your complaint and respond promptly.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+            <div class="row g-2">
+              {% for val, label in category_choices %}
+              <div class="col-6 col-sm-4">
+                <input type="radio" class="btn-check" name="category" id="cat_{{ val }}" value="{{ val }}" required>
+                <label class="btn btn-outline-secondary w-100 text-start py-2 px-3" for="cat_{{ val }}">
+                  <i class="bi bi-
+                    {% if val == 'billing' %}receipt
+                    {% elif val == 'network' %}wifi
+                    {% elif val == 'device' %}phone
+                    {% elif val == 'roaming' %}globe
+                    {% else %}three-dots{% endif %} me-2"></i>
+                  {{ label }}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold" for="description">
+              Description <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="description" name="description" class="form-control" rows="6"
+              placeholder="Please describe your issue in detail. Include relevant dates, error messages, or any steps you've already tried."
+              required></textarea>
+            <div class="form-text">Be as specific as possible to help us resolve your issue faster.</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i>Submit Complaint
+            </button>
+            <a href="{% url 'complaint_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

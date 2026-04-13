@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Complaints — DigiExample{% endblock %}
+{% block page_title %}
+  {% if user.is_customer %}My Complaints
+  {% elif user.is_agent %}My Queue
+  {% else %}All Complaints{% endif %}
+{% endblock %}
+{% block content %}
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-sm-4 col-md-3">
+        <label class="form-label mb-1 small fw-semibold">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-4 col-md-3">
+        <label class="form-label mb-1 small fw-semibold">Category</label>
+        <select name="category" class="form-select form-select-sm">
+          <option value="">All Categories</option>
+          {% for val, label in category_choices %}
+          <option value="{{ val }}" {% if current_category == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+        <a href="{% url 'complaint_list' %}" class="btn btn-sm btn-outline-secondary ms-1">Clear</a>
+      </div>
+      {% if user.is_customer %}
+      <div class="col-auto ms-auto">
+        <a href="{% url 'complaint_create' %}" class="btn btn-sm btn-success">
+          <i class="bi bi-plus-circle me-1"></i>New Complaint
+        </a>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-list-task me-2"></i>Complaints
+      <span class="badge bg-secondary ms-1">{{ complaints|length }}</span>
+    </span>
+  </div>
+  <div class="card-body p-0">
+    {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            {% if not user.is_customer %}<th>Customer</th>{% endif %}
+            <th>Category</th>
+            <th>Description</th>
+            <th>Status</th>
+            {% if user.is_admin %}<th>Agent</th>{% endif %}
+            <th>Age</th>
+            <th>Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+          <tr {% if c.age_days >= 5 and c.status not in 'resolved,closed' %}class="table-warning"{% endif %}>
+            <td class="text-muted small">{{ c.pk }}</td>
+            {% if not user.is_customer %}
+            <td>
+              <div class="fw-medium small">{{ c.customer.get_full_name }}</div>
+              <div class="text-muted" style="font-size:.72rem;">{{ c.account_reference }}</div>
+            </td>
+            {% endif %}
+            <td><span class="badge bg-light text-dark border">{{ c.get_category_display }}</span></td>
+            <td class="text-truncate" style="max-width:260px;"><small>{{ c.description }}</small></td>
+            <td>
+              <span class="status-pill badge-{{ c.status }}">
+                <i class="bi bi-circle-fill" style="font-size:.4rem;"></i>
+                {{ c.get_status_display }}
+              </span>
+            </td>
+            {% if user.is_admin %}
+            <td class="small">{{ c.assigned_agent.get_full_name|default:"—" }}</td>
+            {% endif %}
+            <td>
+              <span class="badge {% if c.age_days >= 5 %}bg-danger{% elif c.age_days >= 2 %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+                {{ c.age_days }}d
+              </span>
+            </td>
+            <td class="text-muted small">{{ c.updated_at|date:"d M Y" }}</td>
+            <td>
+              <a href="{% url 'complaint_detail' c.pk %}" class="btn btn-sm btn-outline-primary">
+                {% if user.is_customer %}View{% else %}Manage{% endif %}
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+      No complaints found.
+      {% if user.is_customer %}
+      <br><a href="{% url 'complaint_create' %}" class="btn btn-sm btn-primary mt-2">Submit a Complaint</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
