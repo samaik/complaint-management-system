@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard — DigiExample{% endblock %}
+{% block page_title %}My Account{% endblock %}
+{% block content %}
+
+{% if outages %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <div><strong>Active Network Alert:</strong>
+    {% for o in outages %}{{ o.title }} ({{ o.affected_area }}){% if not forloop.last %}, {% endif %}{% endfor %}
+    — some services may be affected.
+  </div>
+</div>
+{% endif %}
+
+{% if profile %}
+<div class="row g-4 mb-4">
+  <!-- Account card -->
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:1.4rem;">
+            <i class="bi bi-person-circle"></i>
+          </div>
+          <div>
+            <div class="fw-semibold">{{ user.get_full_name }}</div>
+            <div class="text-muted small">{{ profile.account_reference }}</div>
+          </div>
+        </div>
+        <hr>
+        <div class="row g-2 text-center">
+          <div class="col-6">
+            <div class="fw-bold fs-5 text-success">${{ profile.account_balance }}</div>
+            <div class="text-muted" style="font-size:.75rem;">Balance</div>
+          </div>
+          <div class="col-6">
+            <div class="fw-bold fs-5">{{ profile.region|default:"—" }}</div>
+            <div class="text-muted" style="font-size:.75rem;">Region</div>
+          </div>
+        </div>
+        {% if profile.last_payment_date %}
+        <div class="mt-3 p-2 bg-light rounded small text-muted">
+          <i class="bi bi-clock-history"></i> Last payment: <strong>${{ profile.last_payment_amount }}</strong> on {{ profile.last_payment_date|date:"d M Y" }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Plan card -->
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <div class="text-muted small">Current Plan</div>
+            <div class="fw-bold fs-5">{% if profile.plan %}{{ profile.plan.name }}{% else %}No Plan{% endif %}</div>
+          </div>
+          {% if profile.plan %}
+          <span class="badge bg-primary">${{ profile.plan.monthly_cost }}/mo</span>
+          {% endif %}
+        </div>
+        {% if profile.plan %}
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Data</span>
+            <span>{{ profile.data_used_gb }} / {{ profile.plan.data_allowance_gb }} GB</span>
+          </div>
+          <div class="progress" style="height:6px;">
+            <div class="progress-bar {% if profile.data_used_gb|floatformat:0 >= profile.plan.data_allowance_gb|floatformat:0 %}bg-danger{% else %}bg-primary{% endif %}"
+              style="width:{% widthratio profile.data_used_gb profile.plan.data_allowance_gb 100 %}%"></div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Calls</span>
+            <span>{{ profile.calls_used_minutes }} / {{ profile.plan.call_allowance_minutes }} min</span>
+          </div>
+          <div class="progress" style="height:6px;">
+            <div class="progress-bar bg-info" style="width:{% widthratio profile.calls_used_minutes profile.plan.call_allowance_minutes 100 %}%"></div>
+          </div>
+        </div>
+        <div class="mb-0">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>SMS</span>
+            <span>{{ profile.sms_used }} / {{ profile.plan.sms_allowance }}</span>
+          </div>
+          <div class="progress" style="height:6px;">
+            <div class="progress-bar bg-success" style="width:{% widthratio profile.sms_used profile.plan.sms_allowance 100 %}%"></div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick links -->
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="fw-semibold mb-1">Quick Actions</div>
+        <a href="{% url 'complaint_create' %}" class="btn btn-primary d-flex align-items-center gap-2">
+          <i class="bi bi-plus-circle"></i> Submit New Complaint
+        </a>
+        <a href="{% url 'complaint_list' %}" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+          <i class="bi bi-list-ul"></i> View All Complaints
+        </a>
+        <a href="{% url 'chatbot' %}" class="btn btn-outline-info d-flex align-items-center gap-2">
+          <i class="bi bi-robot"></i> Ask AI Assistant
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Complaints -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center py-3">
+    <span><i class="bi bi-clock-history me-2"></i>Recent Complaints</span>
+    <a href="{% url 'complaint_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+  </div>
+  <div class="card-body p-0">
+    {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr>
+          <th>#</th><th>Category</th><th>Description</th><th>Status</th><th>Date</th><th></th>
+        </tr></thead>
+        <tbody>
+          {% for c in complaints %}
+          <tr>
+            <td class="text-muted small">{{ c.pk }}</td>
+            <td><span class="badge bg-light text-dark border">{{ c.get_category_display }}</span></td>
+            <td class="text-truncate" style="max-width:250px;">{{ c.description }}</td>
+            <td>
+              <span class="status-pill badge-{{ c.status }}">
+                <i class="bi bi-circle-fill" style="font-size:.4rem;"></i>
+                {{ c.get_status_display }}
+              </span>
+            </td>
+            <td class="text-muted small">{{ c.created_at|date:"d M Y" }}</td>
+            <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-sm btn-link p-0">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+      No complaints yet. <a href="{% url 'complaint_create' %}">Submit your first one</a>.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

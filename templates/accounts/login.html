@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block full_content %}
+<style>
+  .login-wrap {
+    min-height: 100vh; display: flex;
+    background: linear-gradient(135deg, #0a1628 0%, #0052cc 100%);
+  }
+  .login-left {
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+    padding: 3rem 4rem; color: #fff;
+  }
+  .login-right {
+    width: 460px; background: #fff; display: flex; align-items: center; justify-content: center;
+    padding: 3rem;
+  }
+  .brand-logo { font-size: 2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 1rem; }
+  .brand-logo span { color: #00b8d9; }
+  .tagline { font-size: 1.4rem; font-weight: 300; opacity: .85; line-height: 1.5; }
+  .feature-list { list-style: none; padding: 0; margin-top: 2.5rem; }
+  .feature-list li { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; opacity: .8; }
+  .feature-list i { font-size: 1.1rem; color: #00b8d9; }
+  .login-card { width: 100%; }
+  .login-title { font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: .25rem; }
+  .login-sub { color: #64748b; margin-bottom: 2rem; font-size: .9rem; }
+  .form-label { font-weight: 500; font-size: .875rem; color: #374151; }
+  .form-control { border-radius: 8px; border: 1.5px solid #e2e8f0; padding: .65rem .9rem; }
+  .form-control:focus { border-color: #0052cc; box-shadow: 0 0 0 3px rgba(0,82,204,.1); }
+  .btn-login { background: #0052cc; border: none; border-radius: 8px; padding: .7rem; font-weight: 600; font-size: 1rem; }
+  .btn-login:hover { background: #003d99; }
+</style>
+<div class="login-wrap">
+  <div class="login-left">
+    <div class="brand-logo"><i class="bi bi-reception-4"></i> DigiExample</div>
+    <div class="tagline">Complaint Management System</div>
+  </div>
+  <div class="login-right">
+    <div class="login-card">
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to your account</div>
+      {% if messages %}
+        {% for msg in messages %}
+        <div class="alert alert-danger py-2">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control" placeholder="Enter username" required autofocus>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-login w-100">Sign In</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

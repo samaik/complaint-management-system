@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — DigiExample{% endblock %}
+{% block page_title %}Analytics & Overview{% endblock %}
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">
+      <div class="stat-value">{{ total }}</div>
+      <div class="stat-label"><i class="bi bi-collection"></i> Total Complaints</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+      <div class="stat-value">{{ sla_breaches|length }}</div>
+      <div class="stat-label"><i class="bi bi-exclamation-triangle"></i> SLA Breaches (&gt;5d)</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#059669);">
+      <div class="stat-value">{% if avg_hours %}{{ avg_hours }}h{% else %}—{% endif %}</div>
+      <div class="stat-label"><i class="bi bi-stopwatch"></i> Avg Resolution Time</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0052cc,#003d99);">
+      <div class="stat-value">{{ agents|length }}</div>
+      <div class="stat-label"><i class="bi bi-people"></i> Active Agents</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header py-3">Complaints by Status</div>
+      <div class="card-body"><canvas id="statusChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header py-3">Complaints by Category</div>
+      <div class="card-body"><canvas id="categoryChart" height="220"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLA Breaches -->
+{% if sla_breaches %}
+<div class="card mb-4 border-warning">
+  <div class="card-header py-3 text-warning">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>SLA Breaches — Complaints Open &gt; 5 Days
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>#</th><th>Customer</th><th>Category</th><th>Status</th><th>Agent</th><th>Age</th><th></th></tr></thead>
+        <tbody>
+          {% for c in sla_breaches %}
+          <tr>
+            <td class="text-muted small">{{ c.pk }}</td>
+            <td>{{ c.customer.get_full_name }}</td>
+            <td>{{ c.get_category_display }}</td>
+            <td><span class="status-pill badge-{{ c.status }}"><i class="bi bi-circle-fill" style="font-size:.4rem;"></i>{{ c.get_status_display }}</span></td>
+            <td>{{ c.assigned_agent.get_full_name|default:"Unassigned" }}</td>
+            <td><span class="badge bg-danger">{{ c.age_days }}d</span></td>
+            <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-sm btn-outline-primary">Manage</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Complaints -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between py-3">
+    <span><i class="bi bi-list-task me-2"></i>Recent Complaints</span>
+    <a href="{% url 'complaint_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>#</th><th>Customer</th><th>Category</th><th>Description</th><th>Status</th><th>Agent</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+          {% for c in all_complaints %}
+          <tr>
+            <td class="text-muted small">{{ c.pk }}</td>
+            <td class="small">{{ c.customer.get_full_name }}</td>
+            <td><span class="badge bg-light text-dark border">{{ c.get_category_display }}</span></td>
+            <td class="text-truncate small" style="max-width:180px;">{{ c.description }}</td>
+            <td><span class="status-pill badge-{{ c.status }}"><i class="bi bi-circle-fill" style="font-size:.4rem;"></i>{{ c.get_status_display }}</span></td>
+            <td class="small">{{ c.assigned_agent.get_full_name|default:"—" }}</td>
+            <td class="small text-muted">{{ c.created_at|date:"d M Y" }}</td>
+            <td><a href="{% url 'complaint_detail' c.pk %}" class="btn btn-sm btn-link p-0">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+const statusData = {{ status_counts|safe }};
+const categoryData = {{ category_counts|safe }};
+
+const statusColors = {
+  'open': '#f59e0b', 'in_progress': '#3b82f6',
+  'escalated': '#ef4444', 'resolved': '#10b981', 'closed': '#94a3b8'
+};
+const categoryColors = ['#6366f1','#0052cc','#10b981','#f59e0b','#ef4444'];
+
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: statusData.map(d => d.status.replace('_',' ').replace(/\b\w/g,c=>c.toUpperCase())),
+    datasets: [{ data: statusData.map(d => d.count), backgroundColor: statusData.map(d => statusColors[d.status] || '#ccc'), borderWidth: 2 }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+});
+
+new Chart(document.getElementById('categoryChart'), {
+  type: 'bar',
+  data: {
+    labels: categoryData.map(d => d.category.charAt(0).toUpperCase() + d.category.slice(1)),
+    datasets: [{ label: 'Complaints', data: categoryData.map(d => d.count), backgroundColor: categoryColors, borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+</script>
+{% endblock %}
